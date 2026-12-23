@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guess the Impostor</title>
+<meta name="description" content="A pass-the-phone party game with 927 English and Filipino words. Find the impostor!">
+<meta name="theme-color" content="#0f3d3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Impostor">
+<meta property="og:title" content="Guess the Impostor">
+<meta property="og:description" content="A pass-the-phone party game. Who is the impostor?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:Roboto;src:url(roboto.woff) format("woff");font-weight:400 900;font-display:swap}
+:root{color-scheme:dark;--felt:#0f3d3a;--raised:#1b524e;--red:#b8322f;--ivory:#fff6e5;--ink:#1e2a29;--gray:#5b6463;--gold:#f2b33d;--soft:#b9d2ce}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--felt);color:var(--ivory);font:16px/1.4 Roboto,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+main{height:100%;max-width:480px;margin:auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+section{height:100%;padding:20px 24px;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+h1{font-weight:900;font-size:clamp(32px,10vw,40px);line-height:1.05}
+h2{font-size:20px}
+button{font:inherit;min-height:52px;border:0;border-radius:14px;background:var(--raised);color:var(--ivory);padding:0 18px;cursor:pointer;touch-action:manipulation}
+button.go{min-height:56px;background:var(--gold);color:var(--ink);font-weight:700;font-size:18px;width:100%}
+button.go:disabled{background:var(--raised);color:var(--soft);cursor:default}
+button.danger{background:var(--red)}
+button.quiet{background:none;color:var(--soft);padding:0;min-height:44px;align-self:flex-start}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.soft{color:var(--soft)}.mid{margin:auto 0;text-align:center;display:grid;gap:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+#home{padding:0}
+.list{flex:1;overflow-y:auto;padding:20px 24px 12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:26px}
+form{display:flex;gap:10px;margin:12px 0}
+input{flex:1;font:inherit;font-size:17px;height:52px;border:0;border-radius:14px;padding:0 16px;background:var(--ivory);color:var(--ink)}
+input::placeholder{color:var(--gray);opacity:1}
+form button{background:var(--gold);color:var(--ink);font-weight:700;font-size:18px;width:84px;padding:0}
+#msg{color:var(--gold);margin-bottom:10px}
+ul{list-style:none;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;justify-content:space-between;background:var(--raised);border-radius:14px;padding-left:16px;font-size:17px;overflow-wrap:anywhere}
+li button{background:none;color:var(--soft);width:52px;padding:0;flex:none}
+.foot{padding:12px 24px 20px;text-align:center;display:grid;gap:10px}
+.fan{height:210px;position:relative;margin-top:26px}
+.fan i{position:absolute;left:50%;top:14px;width:118px;height:168px;margin-left:-59px;border-radius:14px;background:var(--red);border:5px solid var(--ivory);box-shadow:0 6px 14px #0006;transform-origin:50% 130%;font:900 64px/158px Roboto,sans-serif;color:var(--gold);text-align:center}
+.fan i:nth-child(2){z-index:1}.fan i:nth-child(1){transform:rotate(-20deg)}.fan i:nth-child(3){transform:rotate(20deg)}
+</style>
+<section id="home">
+  <div class="list">
+    <div class="top"><h1>Guess the<br>Impostor</h1><button id="toSettings">Settings</button></div>
+    <h2 id="count">Players</h2>
+    <form id="add"><input id="name" maxlength="16" placeholder="Player name" aria-label="Player name" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button>Add</button></form>
+    <p id="msg" role="status" hidden></p>
+    <ul id="players"></ul>
+    <div class="fan" id="fan" aria-hidden="true"><i></i><i>?</i><i></i></div>
+  </div>
+  <div class="foot"><p class="soft" id="status"></p><button class="go" id="deal">Deal the cards</button></div>
+</section>
+
+<style>
+#settings{gap:14px;overflow-y:auto}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pick [aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}
+</style>
+<section id="settings" hidden>
+  <button class="quiet" id="back">&larr; Back</button>
+  <h1>Settings</h1>
+  <h2>Number of impostors</h2>
+  <div class="pick" id="pick"><button>1</button><button>2</button><button>3</button></div>
+  <p class="soft" id="need"></p>
+  <h2 style="margin-top:20px">Start fresh</h2>
+  <p class="soft">Clears the players, puts the settings back to normal and makes every word available again.</p>
+  <button class="danger" id="reset">Reset game</button>
+</section>
+
+<section id="intro" hidden>
+  <div class="mid"><p class="soft" style="font-size:20px">The category is</p><h1 id="cat" style="font-size:56px;color:var(--gold)"></h1><p class="soft">Show this to everyone, then pass the phone around for the secret cards.</p></div>
+  <button class="go" id="first"></button>
+</section>
+
+<style>
+.who{text-align:center}.who strong{display:block;font-weight:900;font-size:34px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hold{flex:1;display:flex;align-items:center;justify-content:center;padding:18px 0;min-height:0;perspective:1100px}
+#card{width:100%;max-width:310px;height:100%;max-height:430px;min-height:230px;position:relative;transform-style:preserve-3d;transition:transform .22s ease-out;cursor:grab;border-radius:24px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#card.up{transform:rotateY(180deg);transition-duration:.34s}
+.side{position:absolute;inset:0;border:8px solid var(--ivory);border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none;display:flex;flex-direction:column;text-align:center}
+.back{background:var(--red);padding:12px}
+.back div{flex:1;border:2px solid var(--gold);border-radius:12px;display:flex;flex-direction:column;justify-content:center;font-size:18px}
+.back b{font-weight:900;font-size:clamp(80px,18vh,130px);line-height:1.1;color:var(--gold)}
+.face{background:var(--ivory);color:var(--ink);padding:16px;transform:rotateY(180deg);justify-content:space-between}
+.face small{display:block;font-size:15px;color:var(--gray)}
+#t2{font-weight:700;font-size:22px;line-height:1.15}
+.imp #t2{font-weight:900;font-size:34px;color:var(--red)}
+#m2{font-weight:900;font-size:36px;line-height:1.15;overflow-wrap:break-word}
+#m2.long{font-size:28px}
+</style>
+<section id="cards" hidden>
+  <button class="quiet" id="end">End round</button>
+  <div class="who"><span class="soft" id="prog"></span><strong id="who"></strong></div>
+  <div id="hold"><div id="card" role="button" tabindex="0" aria-label="Your secret card. Press and hold to look.">
+    <div class="side back"><div><b>?</b>Press and hold to look</div></div>
+    <div class="side face" id="face" aria-live="polite"><div><small id="t1"></small><div id="t2"></div></div><div><small id="m1"></small><div id="m2"></div></div><small>Let go to hide</small></div>
+  </div></div>
+  <button class="go" id="next" disabled></button>
+</section>
+
+<section id="talk" hidden>
+  <div class="mid"><h1>Who is the impostor?</h1><p id="starter" style="color:var(--gold);font-size:22px;font-weight:700"></p><p class="soft" style="font-size:17px">Take turns saying one thing about the word. Don't make it too obvious. Then vote together.</p></div>
+  <button class="go" id="reveal"></button>
+</section>
+
+<style>
+.answer{margin:auto 0;background:var(--ivory);color:var(--ink);border-radius:24px;padding:30px 22px;text-align:center;display:grid;gap:8px;font-size:18px}
+#imps{font-weight:900;font-size:34px;line-height:1.2;color:var(--red);white-space:pre-line;overflow-wrap:anywhere}
+.answer hr{border:0;border-top:1px solid #5b646355;margin:14px 0}
+#answer{gap:10px;overflow-y:auto}
+dialog{margin:auto;width:min(340px,calc(100% - 32px));border:0;border-radius:20px;background:var(--ivory);color:var(--ink);padding:24px}
+dialog::backdrop{background:#0009}
+dialog p{margin:8px 0 20px;color:var(--gray)}dialog div{display:grid;gap:10px}dialog :focus-visible{outline-color:var(--ink)}
+</style>
+<section id="answer" hidden>
+  <div class="answer"><span id="impHead"></span><div id="imps"></div><hr><span id="aCat"></span><b id="aWord" style="font-size:24px"></b><span id="aHint"></span></div>
+  <button class="go" id="again">Play again</button>
+  <button id="change">Change players</button>
+</section>
+</main>
+
+<dialog id="ask" aria-labelledby="askT"><h2 id="askT"></h2><p id="askP"></p><div><button id="yes" class="danger"></button><button id="no"></button></div></dialog>
+
+<!-- One word per line: Word | Hint. A [line in brackets] starts a category. -->
+<script type="text/plain" id="words">
+[Random]
+Jeepney | Colorful ride
+Tricycle | Sidecar
+Tabo | Bathroom
+Walis Tingting | Outdoor sweeping
+Walis Tambo | Soft
+Bayong | Woven
+Salakot | Head
+Bakya | Wooden
+Tsinelas | Mother's weapon
+Parol | December
+Barong Tagalog | Formal
+Videoke | Neighbors complain
+Balikbayan Box | Tape
+Simbang Gabi | Nine
+Noche Buena | Midnight
+Fiesta | Banderitas
+Harana | Window
+Tinikling | Watch your feet
+Patintero | Lines on the ground
+Luksong Baka | Jump over
+Tumbang Preso | Can
+Piko | Hop
+Sipa | Kick
+Sungka | Shells
+Jolen | Marble
+Trumpo | Spin
+Palosebo | Greasy climb
+Pabitin | Reach up
+Mano Po | Forehead
+Bahay Kubo | Vegetables
+Kulambo | Sleep safely
+Banig | On the floor
+Bunot | Shiny floors
+Batya | Laundry
+Abaniko | Hot day
+Piso Wifi | Coins
+Brownout | Candle
+Tong-its | Cards
+Utang | Pay later
+Pasalubong | From a trip
+Pamahiin | Beliefs
+Tampo | Silent treatment
+Kilig | Butterflies
+Gigil | Pinch
+Bayanihan | Lifting together
+Ukay-Ukay | Dig
+Santacruzan | Arches
+Sinulog | Pit Señor
+Ati-Atihan | Kalibo
+Panagbenga | Blooming
+MassKara Festival | Smiling faces
+Kulintang | Row of gongs
+Arnis | Two sticks
+Kalesa | Horse
+Bangka | Outrigger
+Habal-Habal | Motorcycle
+Agimat | Protection
+Sabit | Holding on
+Singko | Low value
+Alkansya | Saving up
+Tabi-Tabi Po | Excuse me
+Umbrella | Open it
+Pillow | Soft
+Blanket | Cover
+Backpack | Shoulders
+Toothbrush | Twice daily
+Comb | Tangles
+Wallet | Pocket
+Key | Easily lost
+Candle | Wax
+Ladder | Steps
+Hammer | Nail
+Electric Fan | Three speeds
+Remote Control | Under the sofa
+Television | Channels
+Cellphone | Always with you
+Charger | Low percent
+Headphones | Private listening
+Camera | Smile
+Balloon | Pop
+Kite | String
+Bicycle | Pedal
+Traffic Light | Three colors
+Passport | Stamps
+Calendar | Dates
+Newspaper | Headlines
+Eraser | Mistakes
+Scissors | Two blades
+Stapler | Join papers
+Sunglasses | Bright days
+Wristwatch | Always on time
+Perfume | Spray
+Lipstick | Shade
+Ring Light | Content
+Jigsaw Puzzle | Missing piece
+Chess | Think ahead
+Playing Cards | Shuffle
+Bingo | Shout
+Trophy | Winner
+Fireworks | New Year
+Gift | Surprise
+Wedding | Rice
+Birthday | Once a year
+Vacation | Relax
+Dream | Asleep
+Nightmare | Wake up
+Secret | Don't tell
+Selfie | Angle
+Password | Forgotten
+Traffic | Late
+Homework | Tonight
+[Artists]
+Sarah Geronimo | Popstar royalty
+Regine Velasquez | High notes
+Lea Salonga | Broadway
+Gary Valenciano | Energetic
+Martin Nievera | Concert King
+Ogie Alcasid | Songwriter
+Freddie Aguilar | Folk guitar
+April Boy Regino | Cap
+Eraserheads | Nineties
+Parokya ni Edgar | Funny lyrics
+Ben&Ben | Many members
+SB19 | Five boys
+BINI | Eight girls
+Moira Dela Torre | Heartbreak
+December Avenue | Calendar
+Rivermaya | Rock
+Bamboo Mañalac | Frontman
+Apo Hiking Society | Trio
+Asin | Seasoning
+Sharon Cuneta | Megastar
+Vilma Santos | For all seasons
+Nora Aunor | Superstar
+Fernando Poe Jr. | Action king
+Dolphy | Comedy king
+Vic Sotto | Noontime
+Joey de Leon | Wordplay
+Vice Ganda | Comedy bar
+Kathryn Bernardo | Box office
+Daniel Padilla | Love team
+Liza Soberano | Pretty face
+Nadine Lustre | Actress and singer
+James Reid | Heartthrob
+Marian Rivera | Primetime queen
+Dingdong Dantes | Primetime king
+Anne Curtis | Marathon
+Coco Martin | Long-running series
+Judy Ann Santos | Loves cooking
+Piolo Pascual | Leading man
+John Lloyd Cruz | Romance films
+Bea Alonzo | Drama
+Alden Richards | Dimples
+Maine Mendoza | Lip sync
+Kim Chiu | Big house
+Toni Gonzaga | Interviews
+Juan Luna | Huge painting
+Fernando Amorsolo | Countryside light
+Arnel Pineda | Discovered online
+Gloc-9 | Fast words
+Francis Magalona | Flag
+Andrew E. | Playful rap
+Yeng Constantino | Talent search
+Morissette Amon | Whistle
+Jose Mari Chan | September
+Levi Celerio | Leaf
+Pilita Corrales | Bending back
+Zsa Zsa Padilla | Diva
+Michael Jackson | Glove
+Taylor Swift | Eras
+Beyoncé | Halo
+Bruno Mars | Hat
+Adele | Numbers as titles
+Ed Sheeran | Ginger
+Justin Bieber | Started young
+Ariana Grande | Ponytail
+Lady Gaga | Wild outfits
+Elvis Presley | Jumpsuit
+The Beatles | Liverpool
+ABBA | Sweden
+BTS | Seven
+BLACKPINK | Two colors
+Rihanna | Makeup brand
+Katy Perry | Fruit and fireworks
+Madonna | Eighties
+Whitney Houston | Bodyguard
+Mariah Carey | Defrosting
+Celine Dion | Ship movie song
+Billie Eilish | Baggy clothes
+Eminem | Detroit
+Coldplay | Glowing wristbands
+Maroon 5 | Adam
+Westlife | Stools
+Backstreet Boys | That way
+One Direction | British boys
+Bon Jovi | Halfway there
+Air Supply | Soft love songs
+Leonardo da Vinci | Mystery smile
+Vincent van Gogh | Swirls
+Pablo Picasso | Odd faces
+Michelangelo | Ceiling
+Frida Kahlo | Self-portrait
+Claude Monet | Water lilies
+Salvador Dalí | Mustache
+Andy Warhol | Soup cans
+Mozart | Child genius
+Beethoven | Symphony
+Tom Cruise | Own stunts
+Leonardo DiCaprio | Waited for an Oscar
+Jackie Chan | Bloopers
+Bruce Lee | Yellow suit
+Charlie Chaplin | Cane
+Rowan Atkinson | Few words
+Dwayne Johnson | Eyebrow
+Johnny Depp | Eyeliner
+Jennifer Lopez | On the floor
+Shakira | Hips
+Olivia Rodrigo | Driving
+Zendaya | Tall
+Keanu Reeves | Red or blue
+Will Smith | Genie
+Robert Downey Jr. | Metal suit
+[Food]
+Pizza | Sliced
+Burger | Stacked
+French Fries | Salty
+Hot Dog | Street stall
+Spaghetti | Birthday party
+Lasagna | Layers
+Fried Chicken | Crispy
+Rice | Everyday
+Noodles | Slurp
+Sushi | Raw
+Taco | Folded
+Burrito | Wrapped
+Sandwich | Lunchbox
+Salad | Healthy
+Soup | Warm
+Steak | Grill
+Bacon | Smoky
+Sausage | Breakfast plate
+Egg | Breakable
+Omelette | Pan
+Pancake | Syrup
+Waffle | Squares
+Bread | Bakery
+Toast | Morning
+Butter | Melts
+Cheese | Mouse
+Milk | White
+Yogurt | Creamy
+Ice Cream | Summer
+Cake | Candles
+Cupcake | Small
+Cookie | Jar
+Brownie | Chewy
+Donut | Hole
+Chocolate | Valentine
+Candy | Halloween
+Lollipop | Stick
+Popcorn | Movies
+Potato Chips | Crunchy
+Peanut | Shell
+Peanut Butter | Sticky
+Honey | Golden
+Jam | Spread
+Apple | Doctor
+Banana | Monkey
+Orange | Juice
+Mango | Tropical
+Pineapple | Spiky
+Watermelon | Seeds
+Grapes | Bunch
+Strawberry | Red
+Lemon | Sour
+Coconut | Beach
+Cherry | On top
+Peach | Fuzzy
+Avocado | Green
+Papaya | Orange inside
+Blueberry | Muffin
+Tomato | Sauce
+Potato | Underground
+Carrot | Rabbit
+Onion | Tears
+Garlic | Smelly
+Corn | Yellow
+Cucumber | Cool
+Cabbage | Leafy
+Lettuce | Leaves
+Broccoli | Tiny tree
+Mushroom | Forest
+Pumpkin | Carving
+Eggplant | Purple
+Beans | Canned
+Peas | Tiny
+Chili Pepper | Spicy
+Ketchup | Bottle
+Mustard | Condiment
+Mayonnaise | Dressing
+Soy Sauce | Dark
+Vinegar | Sharp smell
+Salt | Sprinkle
+Sugar | Sweet
+Black Pepper | Sneeze
+Shrimp | Sea
+Crab | Claws
+Fish | Bones
+Tuna | Can
+Salmon | Pink
+Squid | Rings
+Lobster | Expensive
+Meatball | Round
+Dumpling | Steamed
+Spring Roll | Party snack
+Kebab | Skewer
+Curry | Spices
+Ramen | Bowl
+Fried Rice | Leftovers
+Adobo | Family recipe
+Lechon | Fiesta
+Halo-Halo | Mixed
+Lumpia | Rolled
+Pandesal | Early morning
+Sinigang | Rainy day
+Leche Flan | Dessert
+Barbecue | Smoke
+Roast Beef | Sunday
+Ham | Christmas
+Turkey | Thanksgiving
+Mashed Potato | Smooth
+Macaroni | Elbow
+Cereal | Box
+Oatmeal | Mushy
+Porridge | Sick day
+Nachos | Dip
+Pretzel | Twisted
+Croissant | Flaky
+Bagel | Ring
+Muffin | Coffee shop
+Apple Pie | Grandma
+Cheesecake | Rich
+Pudding | Wobbly
+Gelatin | Jiggly
+Marshmallow | Campfire
+Milkshake | Straw
+Coffee | Awake
+Tea | Bag
+Hot Chocolate | Cozy
+Lemonade | Refreshing
+Smoothie | Blender
+Soda | Bubbles
+Coconut Water | Thirst
+Sisig | Sizzling
+Balut | Sold at night
+Kare-Kare | Thick sauce
+Bibingka | Banana leaf
+Puto Bumbong | Violet
+Isaw | On a stick
+Taho | Morning vendor
+Bagoong | Strong smell
+Dinuguan | Dark stew
+Pancit Canton | Long life
+Chicharon | Crackling
+Bulalo | Marrow
+Laing | Gabi leaves
+Bicol Express | Like a train
+Turon | Merienda
+Banana Cue | Caramelized
+Kwek-Kwek | Orange coating
+Fishball | Kalye sauce
+Buko Pie | Laguna
+Ensaymada | Grated topping
+Polvoron | Don't talk while eating
+Longganisa | Garlicky
+Tocino | Sweet cured
+Tapsilog | Three in one
+Calamansi | Squeeze
+Ube | Purple
+Lanzones | Sticky peel
+Rambutan | Hairy
+Durian | Davao
+Balimbing | Star shape
+Sorbetes | Bell
+Pinakbet | Ilocano
+Kinilaw | Not cooked by fire
+Lugaw | When you are sick
+Champorado | Rainy morning
+Tuyo | Dried
+Suman | Unwrap it
+Biko | Sticky tray
+Kutsinta | Brown and chewy
+Palitaw | It floats
+Papaitan | Bitter
+La Paz Batchoy | Iloilo
+Chicken Inasal | Bacolod
+Crispy Pata | Deep fried
+Betamax | Cube
+Gulaman | Cold drink
+Bangus | Many bones
+Tinola | Ginger
+Mechado | Tomato based
+Kaldereta | Special occasion
+[Place]
+School | Bell
+Library | Quiet
+Hospital | Emergency
+Airport | Luggage
+Beach | Sand
+Mall | Weekend
+Supermarket | Cart
+Restaurant | Menu
+Cinema | Dark
+Park | Bench
+Zoo | Cages
+Museum | Old things
+Church | Sunday
+Bank | Queue
+Police Station | Badge
+Fire Station | Siren
+Post Office | Stamps
+Hotel | Key card
+Gym | Sweat
+Stadium | Crowd
+Farm | Early rising
+Forest | Trees
+Desert | Dry
+Mountain | Climb
+Island | Surrounded
+River | Flowing
+Lake | Calm
+Waterfall | Loud
+Cave | Echo
+Volcano | Hot
+Jungle | Wild
+Swimming Pool | Chlorine
+Playground | Slide
+Amusement Park | Screaming
+Circus | Tent
+Aquarium | Glass
+Bakery | Smells good
+Coffee Shop | Laptop
+Pharmacy | Prescription
+Dentist Clinic | Chair
+Barbershop | Mirror
+Beauty Salon | Makeover
+Laundromat | Spinning
+Gas Station | Quick stop
+Parking Lot | Lines
+Bus Station | Waiting
+Train Station | Platform
+Harbor | Boats
+Bridge | Crossing
+Tunnel | Lights
+Lighthouse | Coast
+Castle | King
+Palace | Royal
+Pyramid | Triangle
+Temple | Peaceful
+Cemetery | Flowers
+Prison | Bars
+Courtroom | Order
+Factory | Machines
+Office | Meetings
+Warehouse | Boxes
+Construction Site | Helmet
+Garage | Tools
+Kitchen | Heat
+Bedroom | Rest
+Bathroom | Private
+Living Room | Sofa
+Balcony | View
+Rooftop | High
+Basement | Below
+Attic | Dusty
+Garden | Growing
+Backyard | Outdoors
+Classroom | Board
+Cafeteria | Trays
+Laboratory | Coat
+Theater | Stage
+Concert Hall | Applause
+Karaoke Bar | Singing
+Arcade | Tokens
+Bowling Alley | Rented shoes
+Ice Rink | Slippery
+Golf Course | Grass
+Basketball Court | Hoop
+Racetrack | Fast
+Campsite | Fire
+Ski Resort | Winter
+Bookstore | Shelves
+Toy Store | Kids
+Pet Shop | Cute
+Flower Shop | Fragrant
+Shoe Store | Sizes
+Jewelry Store | Sparkling
+Night Market | Bargain
+Food Court | Choices
+Buffet | Unlimited
+Space Station | Floating
+Moon | Night
+Submarine | Deep
+Cruise Ship | Vacation
+Airplane | Window seat
+Elevator | Awkward silence
+Paris | Romantic
+London | Rainy
+New York | Skyscrapers
+Tokyo | Neon
+Rome | Ancient
+Dubai | Luxury
+Singapore | Clean
+Hong Kong | Crowded
+Manila | Traffic
+Boracay | Party
+Bali | Honeymoon
+Seoul | Trendy
+Sydney | Opera
+Hollywood | Famous
+Las Vegas | Gambling
+Hawaii | Surfing
+Egypt | Camel
+Japan | Cherry blossom
+China | Wall
+India | Colorful
+Australia | Kangaroo
+Brazil | Carnival
+Canada | Maple
+Mexico | Sombrero
+Antarctica | Freezing
+North Pole | December
+Eiffel Tower | Iron
+Statue of Liberty | Torch
+Disneyland | Magic
+Haunted House | Scary
+Intramuros | Old walls
+Luneta Park | Monument
+Tagaytay | Cool breeze
+Baguio | Pine trees
+Vigan | Cobblestone
+Mayon Volcano | Perfect shape
+Chocolate Hills | Bohol
+Banaue Rice Terraces | Carved steps
+Palawan | Last frontier
+Siargao | Big waves
+EDSA | Always stuck
+Divisoria | Cheap finds
+Quiapo Church | Black Nazarene
+Taal Lake | Water around fire
+Mount Apo | Highest
+Mount Pulag | Sea of clouds
+Batanes | Stone houses
+Sagada | Hanging coffins
+Corregidor | War ruins
+Malacañang Palace | By the Pasig
+Binondo | Oldest of its kind
+Subic | Former base
+Sari-Sari Store | Tingi
+Palengke | Wet floor
+Barangay Hall | Clearance
+Karinderya | Turo-turo
+Underground River | Boat and bats
+Hundred Islands | Pangasinan
+Pagudpud | Far north
+Enchanted Kingdom | Laguna rides
+Baclaran | Wednesday
+Mall of Asia | Bayside
+Araneta Coliseum | Big Dome
+Camiguin | Sunken cemetery
+Fort Santiago | Rizal's last days
+Marikina | Shoes
+Zamboanga | Chavacano
+Cebu | Queen City
+Davao | Mindanao
+Sabungan | Feathers
+Maria Cristina Falls | Iligan
+Kawasan Falls | Canyoneering
+[People]
+Teacher | Lessons
+Student | Homework
+Doctor | Stethoscope
+Nurse | Care
+Dentist | Smile
+Police Officer | Uniform
+Firefighter | Brave
+Soldier | Marching
+Pilot | Sky
+Flight Attendant | Aisle
+Chef | Apron
+Waiter | Tips
+Baker | Dough
+Barista | Foam
+Butcher | Knife
+Farmer | Field
+Fisherman | Patience
+Driver | Steering
+Mechanic | Grease
+Carpenter | Wood
+Plumber | Leak
+Electrician | Wires
+Painter | Colors
+Builder | Bricks
+Architect | Drawings
+Engineer | Design
+Scientist | Curious
+Astronaut | Suit
+Programmer | Keyboard
+Lawyer | Argue
+Judge | Decision
+Accountant | Numbers
+Banker | Money
+Cashier | Change
+Secretary | Schedule
+Boss | Office
+Manager | Team
+Salesman | Convincing
+Security Guard | Entrance
+Janitor | Mop
+Maid | Cleaning
+Gardener | Plants
+Mail Carrier | Letters
+Delivery Rider | Doorstep
+Taxi Driver | Fare
+Bus Driver | Route
+Sailor | Waves
+Captain | Leader
+Pirate | Treasure
+King | Crown
+Queen | Throne
+Prince | Charming
+Princess | Gown
+Knight | Armor
+President | Speech
+Mayor | City
+Actor | Script
+Singer | Microphone
+Dancer | Rhythm
+Musician | Instrument
+Drummer | Beat
+Guitarist | Strings
+DJ | Mixing
+Comedian | Laughter
+Magician | Trick
+Clown | Red nose
+Model | Pose
+Photographer | Click
+Artist | Creative
+Writer | Pages
+Poet | Rhymes
+Journalist | Questions
+News Anchor | Evening
+Director | Action
+Athlete | Training
+Basketball Player | Tall
+Football Player | Kick
+Boxer | Gloves
+Swimmer | Goggles
+Runner | Shoes
+Gymnast | Flexible
+Coach | Whistle
+Referee | Fair
+Lifeguard | Watching
+Cheerleader | Spirit
+Baby | Crying
+Toddler | Wobbly steps
+Teenager | Moody
+Grandmother | Gray hair
+Grandfather | Stories
+Mother | Love
+Father | Jokes
+Brother | Teasing
+Sister | Sharing
+Twins | Double
+Cousin | Reunion
+Uncle | Relative
+Aunt | Gossip
+Best Friend | Secrets
+Neighbor | Fence
+Classmate | Seat
+Roommate | Rent
+Boyfriend | Date
+Girlfriend | Chat
+Bride | Veil
+Groom | Nervous
+Husband | Ring
+Wife | Partner
+Babysitter | Bedtime
+Priest | Blessing
+Nun | Convent
+Detective | Clues
+Spy | Disguise
+Thief | Sneaky
+Ninja | Silent
+Superhero | Cape
+Villain | Evil laugh
+Wizard | Wand
+Witch | Broom
+Vampire | Bite
+Zombie | Slow
+Mermaid | Tail
+Santa Claus | Chimney
+Tourist | Map
+Librarian | Shh
+Barber | Scissors
+Tailor | Measuring
+Hairdresser | Style
+Veterinarian | Animals
+Zookeeper | Feeding time
+Vlogger | Camera
+Gamer | Controller
+Streamer | Live
+Explorer | Adventure
+Tindera | Suki
+Albularyo | Herbs
+Manghihilot | Oil
+Jeepney Driver | Barya
+Kagawad | Council
+Barangay Captain | Local leader
+Tanod | Night patrol
+Labandera | Soap suds
+Yaya | Watches kids
+Kasambahay | Lives with the family
+Balikbayan | Big box
+OFW | Far away
+Tambay | Street corner
+Ninong | Hides in December
+Ninang | Baptism
+Lolo | Rocking chair
+Lola | Spoils you
+Kuya | Respect
+Ate | Older
+Bunso | Last
+Panganay | First
+Manananggal | Half
+Tikbalang | Hooves
+Kapre | Cigar
+Duwende | Small
+Aswang | Night creature
+White Lady | Balete Drive
+Nuno sa Punso | Tabi-tabi po
+Magtataho | Shoulder pole
+Sorbetero | Street cart
+Kargador | Heavy lifting
+Tricycle Driver | Three wheels
+Marites | Latest news
+Katipunero | Red flag
+Bayani | Remembered
+Datu | Ancient leader
+Babaylan | Ritual
+Jose Rizal | Peso coin
+Andres Bonifacio | Bolo
+Lapu-Lapu | Mactan
+Apolinario Mabini | Brains
+Melchora Aquino | Elderly helper
+Gabriela Silang | On horseback
+Gregorio del Pilar | Mountain pass
+Ferdinand Magellan | Voyage
+Beauty Queen | Sash
+Konduktor | Ticket
+Reyna Elena | May procession
+[Science]
+Sun | Bright
+Star | Twinkle
+Planet | Orbit
+Earth | Home
+Mars | Rusty
+Saturn | Hula hoop
+Jupiter | Biggest
+Galaxy | Spiral
+Black Hole | No escape
+Comet | Streak
+Meteor | Falling
+Eclipse | Shadow
+Rocket | Launch
+Satellite | Signal
+Telescope | Far
+Microscope | Close up
+Gravity | Down
+Magnet | Attract
+Electricity | Shock
+Battery | Charge
+Light Bulb | Idea
+Laser | Beam
+Rainbow | After rain
+Shadow | Follows you
+Mirror | Reflection
+Sound | Ears
+Echo | Repeat
+Heat | Transfer
+Fire | Spreads
+Smoke | Rising
+Water | Essential
+Ice | Solid
+Steam | Kettle
+Oxygen | Invisible
+Carbon Dioxide | Exhale
+Helium | Balloon
+Hydrogen | Lightest
+Gold | Valuable
+Silver | Shiny
+Iron | Strong
+Copper | Coin
+Diamond | Hardest
+Rock | Ground
+Crystal | Clear
+Sand | Grains
+Soil | Dirt
+Fossil | Buried
+Dinosaur | Extinct
+Skeleton | Frame
+Bone | Calcium
+Skull | Head
+Brain | Thinking
+Heart | Pump
+Lungs | Pair
+Stomach | Growling
+Liver | Organ
+Kidney | Filter
+Blood | Flow
+Muscle | Flex
+Skin | Touch
+Eye | Blink
+Tooth | Enamel
+Hair | Strand
+Fingerprint | Unique
+DNA | Inherited
+Cell | Building block
+Bacteria | Microscopic
+Virus | Contagious
+Vaccine | Arm
+Medicine | Dose
+Thermometer | Degrees
+X-ray | See through
+Seed | Beginning
+Root | Hidden
+Leaf | Autumn
+Flower | Petals
+Tree | Shade
+Photosynthesis | Sunlight
+Bee | Busy
+Butterfly | Transform
+Caterpillar | Hungry
+Spider | Web
+Ant | Teamwork
+Mosquito | Itchy
+Frog | Jump
+Snake | Slither
+Shark | Fin
+Whale | Huge
+Dolphin | Smart
+Octopus | Arms
+Penguin | Waddle
+Bat | Upside down
+Mammal | Warm-blooded
+Reptile | Scales
+Insect | Six
+Food Chain | Who eats who
+Ocean | Vast
+Wave | Up and down
+Tide | Twice a day
+Cloud | Fluffy
+Rain | Umbrella
+Snow | Flakes
+Lightning | Flash
+Thunder | Rumble
+Tornado | Funnel
+Typhoon | Season
+Earthquake | Shake
+Lava | Glowing
+Wind | Blow
+Weather | Forecast
+Climate | Long term
+Season | Cycle
+Robot | Programmed
+Computer | Screen
+Internet | Connected
+Calculator | Buttons
+Clock | Ticking
+Compass | North
+Test Tube | Thin
+Beaker | Pour
+Magnifying Glass | Bigger
+Experiment | Try
+Atom | Tiny part
+Molecule | Bonded
+Chemical | Careful
+Acid | Burns
+Energy | Work
+Solar Panel | Roof
+Windmill | Blades
+Recycling | Bins
+Friction | Rubbing
+Speed | Distance
+Pollution | Dirty
+Astronomy | Stargazing
+Carabao | Mud
+Tamaraw | Mindoro
+Tarsier | Big eyes
+Philippine Eagle | Endangered
+Butanding | Gentle giant
+Sampaguita | Garland
+Narra Tree | Hard wood
+Habagat | Wet months
+Amihan | Cool months
+Storm Signal | No classes
+Butiki | Ceiling
+Tuko | Says its own name
+Ipis | Flying is scarier
+Alitaptap | Glows
+Bulalakaw | Make a wish
+Lindol | Duck and cover
+Bahaghari | Seven
+Malunggay | Small leaves
+Sambong | Herbal
+Makahiya | Closes when touched
+Bakawan | Roots in water
+Kawayan | Bends
+Coral Reef | Colorful underwater
+Pilandok | Mouse-deer
+Maya Bird | Common
+Lahar | Pinatubo
+Ring of Fire | Pacific
+Waling-Waling | Rare bloom
+Jade Vine | Hanging blue-green
+Geothermal Energy | From below
+Pawikan | Returns to shore
+Gagamba | Matchbox fights
+Tutubi | Hovering
+Kalabaw Mango | Not an animal
+Salagubang | Beetle
+Tipaklong | Long legs
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const MAX_PLAYERS=20,minPlayers=n=>n*2+1;
+const rand=n=>{const a=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
+
+const bank={};let section='';
+for(const raw of $('words').textContent.split('\n')){
+  const line=raw.trim();
+  if(!line||line[0]==='#')continue;
+  if(line[0]==='['){section=line.slice(1,-1);bank[section]=[];continue}
+  const [word,hint]=line.split('|').map(s=>s.trim());
+  bank[section].push({word,hint});
+}
+
+// Remembered on this device only.
+const KEY='guess-the-impostor';
+const fresh=()=>({players:[],impostors:1,used:[]});
+let saved=fresh();
+try{saved={...saved,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}};
+
+let game={screen:'home',round:null,turn:0,seen:false};
+
+function show(screen){
+  game.screen=screen;
+  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==screen;
+  draw();
+}
+
+function draw(){
+  const n=saved.players.length,k=saved.impostors,r=game.round;
+  $('count').textContent=n?`Players (${n})`:'Players';
+  $('fan').hidden=n>0;
+  $('players').replaceChildren(...saved.players.map(name=>{
+    const li=document.createElement('li'),b=document.createElement('button');
+    b.textContent='✕';b.setAttribute('aria-label','Remove '+name);
+    b.onclick=()=>{saved.players=saved.players.filter(p=>p!==name);save();draw()};
+    li.append(name,b);return li;
+  }));
+  const missing=minPlayers(k)-n,imp=k===1?'1 impostor':k+' impostors';
+  $('status').textContent=missing>0?`Add ${missing} more ${missing===1?'player':'players'} to play with ${imp}`:`${n} players, ${imp}`;
+  $('deal').disabled=missing>0;
+  [...$('pick').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===k));
+  $('need').textContent=`You need at least ${minPlayers(k)} players, so the impostors are always outnumbered.`;
+  if(!r)return;
+  const last=game.turn===r.players.length-1,many=r.impostors.length>1;
+  $('cat').textContent=r.category;
+  $('first').textContent='Pass to '+r.players[0];
+  $('prog').textContent=`Player ${game.turn+1} of ${r.players.length}`;
+  $('who').textContent=r.players[game.turn];
+  $('next').textContent=last?'Start the discussion':'Pass to '+r.players[game.turn+1];
+  $('next').disabled=!game.seen;
+  $('starter').textContent=r.starter+' goes first';
+  $('reveal').textContent=many?`Reveal the ${r.impostors.length} impostors`:'Reveal the impostor';
+  // The answer goes on the page only once it has been revealed.
+  const open=game.screen==='answer';
+  $('impHead').textContent=many?'The impostors were':'The impostor was';
+  $('imps').textContent=open?r.impostors.map(i=>r.players[i]).join('\n'):'';
+  $('aCat').textContent=open?'Category: '+r.category:'';
+  $('aWord').textContent=open?'Word: '+r.word:'';
+  $('aHint').textContent=open?'Impostor hint: '+r.hint:'';
+}
+
+function deal(){
+  const names=Object.keys(bank),category=names[rand(names.length)];
+  let free=bank[category].filter(w=>!saved.used.includes(w.word));
+  if(!free.length){ // the whole category has been played, so start it over
+    const all=new Set(bank[category].map(w=>w.word));
+    saved.used=saved.used.filter(w=>!all.has(w));
+    free=bank[category];
+  }
+  const {word,hint}=free[rand(free.length)];
+  saved.used.push(word);save();
+  const seats=saved.players.map((_,i)=>i);
+  for(let i=seats.length-1;i>0;i--){const j=rand(i+1);[seats[i],seats[j]]=[seats[j],seats[i]]}
+  game.round={category,word,hint,players:[...saved.players],impostors:seats.slice(0,saved.impostors).sort((a,b)=>a-b),starter:saved.players[rand(saved.players.length)]};
+  game.turn=0;game.seen=false;
+  show('intro');
+}
+
+// The card shows only while it is held. Its text exists only while it is face up.
+let timer=0,clearing=0;
+function lift(){
+  const r=game.round,imp=r.impostors.includes(game.turn);
+  clearTimeout(clearing);
+  $('face').classList.toggle('imp',imp);
+  $('t1').textContent=imp?'Secret role':'Category';
+  $('t2').textContent=imp?'You are the impostor':r.category;
+  $('m1').textContent=imp?'Hint':'Word';
+  const main=imp?r.hint:r.word;
+  $('m2').textContent=main;
+  $('m2').classList.toggle('long',Math.max(...main.split(' ').map(w=>w.length))>10);
+  $('card').classList.add('up');
+  game.seen=true;$('next').disabled=false;
+}
+function wipe(){for(const id of['t1','t2','m1','m2'])$(id).textContent='';$('face').classList.remove('imp')}
+function drop(){
+  clearTimeout(timer);timer=0;
+  if(!$('card').classList.contains('up'))return;
+  $('card').classList.remove('up');
+  clearing=setTimeout(wipe,130);
+}
+const press=()=>{if(!timer)timer=setTimeout(lift,200)};
+const card=$('card');
+card.addEventListener('pointerdown',e=>{if(e.button)return;try{card.setPointerCapture(e.pointerId)}catch{}press()});
+for(const t of['pointerup','pointercancel','lostpointercapture','blur'])card.addEventListener(t,drop);
+card.addEventListener('contextmenu',e=>e.preventDefault());
+card.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press()}});
+card.addEventListener('keyup',drop);
+addEventListener('blur',drop);
+document.addEventListener('visibilitychange',drop);
+
+function ask(title,text,yes,no,then){
+  $('askT').textContent=title;$('askP').textContent=text;$('yes').textContent=yes;$('no').textContent=no;
+  $('yes').onclick=()=>{$('ask').close();then()};
+  $('ask').showModal();
+}
+$('no').onclick=()=>$('ask').close();
+
+const say=text=>{$('msg').textContent=text;$('msg').hidden=!text};
+$('name').oninput=()=>say('');
+$('add').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('name').value.trim();
+  $('name').focus();
+  if(!name)return;
+  if(saved.players.length>=MAX_PLAYERS)return say(`The limit is ${MAX_PLAYERS} players.`);
+  if(saved.players.some(p=>p.toLowerCase()===name.toLowerCase()))return say(`${name} is already playing. Add an initial to tell them apart.`);
+  saved.players.push(name);$('name').value='';save();draw();
+};
+$('toSettings').onclick=()=>show('settings');
+$('back').onclick=()=>show('home');
+[...$('pick').children].forEach((b,i)=>b.onclick=()=>{saved.impostors=i+1;save();draw()});
+$('reset').onclick=()=>ask('Reset the game?','This removes all players, sets 1 impostor and makes every word available again.','Reset','Cancel',()=>{saved=fresh();save();game.round=null;show('home')});
+$('deal').onclick=deal;
+$('again').onclick=deal;
+$('first').onclick=()=>show('cards');
+$('next').onclick=()=>{
+  if(card.classList.contains('up'))return;
+  clearTimeout(clearing);wipe();
+  if(game.turn===game.round.players.length-1)return show('talk');
+  game.turn++;game.seen=false;draw();
+};
+$('end').onclick=()=>ask('End this round?','The cards will be dealt again.','End round','Keep playing',()=>show('home'));
+$('reveal').onclick=()=>show('answer');
+$('change').onclick=()=>show('home');
+
+show('home');
+
+// Saves the game on the phone so it opens without internet.
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
